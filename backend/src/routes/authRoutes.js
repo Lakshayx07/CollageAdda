@@ -6,7 +6,6 @@ import ChatRoom from '../models/ChatRoom.js';
 import { ensureUniversityGroup, normalizeUniversityName } from '../utils/universityUtils.js';
 import { publicUserPayload } from '../utils/verificationUtils.js';
 import { transformUser } from './userRoutes.js';
-import { isEmailAllowedForUniversity } from '../utils/emailDomain.js';
 import { sendEmail } from '../utils/email.js';
 import { OAuth2Client } from 'google-auth-library';
 import bcrypt from 'bcryptjs';
@@ -18,6 +17,8 @@ const router = express.Router();
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
+
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const mongoObjectIdToUuid = (id) => {
   const hex = `${id.toString()}00000000`;
@@ -87,12 +88,9 @@ router.post('/register', async (req, res) => {
 
     const normalizedUniversity = normalizeUniversityName(university);
 
-    // Enforce campus email domain
-    const domainAllowed = await isEmailAllowedForUniversity(normalizedEmail, normalizedUniversity);
-    if (!domainAllowed) {
-      return res.status(403).json({
-        message: `Please use your ${normalizedUniversity} college email address to sign up. Personal emails (Gmail, etc.) are not accepted.`
-      });
+    // Allow any valid email address (including Gmail and college emails)
+    if (!isValidEmail(normalizedEmail)) {
+      return res.status(400).json({ message: 'Please enter a valid email address.' });
     }
 
     const existingUser = await User.findOne({ email: normalizedEmail });
@@ -135,7 +133,6 @@ router.post('/register', async (req, res) => {
       points: 50,
       streak: 1,
       lastLoginDate: new Date(),
-      // Campus email verified at registration
       isVerified: true,
       verificationStatus: 'verified',
       verificationMethod: 'email'
@@ -239,6 +236,9 @@ router.post('/google', async (req, res) => {
     }
 
     email = email?.trim().toLowerCase();
+    if (!email || !isValidEmail(email)) {
+      return res.status(400).json({ message: 'A valid Google email address is required.' });
+    }
     let user = await User.findOne({ email });
     let isNewUser = false;
 
@@ -287,14 +287,6 @@ router.post('/google', async (req, res) => {
 
       const normalizedUniversity = normalizeUniversityName(university);
 
-      // Enforce campus email domain before creating account
-      const domainAllowed = await isEmailAllowedForUniversity(email, normalizedUniversity);
-      if (!domainAllowed) {
-        return res.status(403).json({
-          message: `Please use your ${normalizedUniversity} Google Workspace (college) account. Personal Gmail accounts are not accepted.`
-        });
-      }
-
       const genCode = `${name.split(' ')[0].toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
       let referredBy = null;
       if (referralCode) {
@@ -318,7 +310,6 @@ router.post('/google', async (req, res) => {
         profilePic: picture,
         streak: 1,
         lastLoginDate: new Date(),
-        // Campus email verified at registration via Google
         isVerified: true,
         verificationStatus: 'verified',
         verificationMethod: 'email'

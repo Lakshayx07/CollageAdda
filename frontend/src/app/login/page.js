@@ -259,7 +259,7 @@ export default function LoginPage() {
 
     if (isForgotPassword) {
       if (!email.trim()) {
-        setMessage("Enter your registered college email.");
+        setMessage("Enter your registered email.");
         return;
       }
 
@@ -448,7 +448,7 @@ export default function LoginPage() {
             <Brand compact />
             <div className={styles.welcome}>
               <h2>Welcome Back! <span aria-hidden="true">👋</span></h2>
-              <p>Use your college email to log in or sign up</p>
+              <p>Use your email or Google account to log in or sign up</p>
             </div>
 
             <div className={styles.authBody}>
@@ -526,7 +526,7 @@ export default function LoginPage() {
                         type="email"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
-                        placeholder="Registered college email"
+                        placeholder="Registered email"
                         autoComplete="email"
                         required
                         disabled={otpSent}
@@ -586,7 +586,7 @@ export default function LoginPage() {
                         type="email"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
-                        placeholder="College email (e.g. you@rishihood.edu.in)"
+                        placeholder="Email address (e.g. you@gmail.com)"
                         autoComplete="email"
                         required
                       />
