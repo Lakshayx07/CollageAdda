@@ -5,8 +5,8 @@ import { queryClient, createIDBPersister } from "../utils/queryClient";
 
 export default function QueryProvider({ children }) {
   // Use a constant valid key for IndexedDB
-  // v2: drop poisoned chat-rooms caches that stored UI-formatted room lists
-  const persister = createIDBPersister("campusAdda_reactQueryCache_v2");
+  // v3: drop persisted empty explore-colleges cache from before seeding
+  const persister = createIDBPersister("campusAdda_reactQueryCache_v3");
 
   return (
     <PersistQueryClientProvider

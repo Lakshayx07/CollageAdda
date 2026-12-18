@@ -91,7 +91,8 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 // Cache-Control Middleware
 app.use((req, res, next) => {
   if (req.path === '/api/colleges' || req.path.startsWith('/api/colleges/public')) {
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.append('Vary', 'Authorization');
   } else if (req.path === '/api/users/leaderboard') {
     res.setHeader('Cache-Control', 'public, max-age=60');
   } else if (req.method === 'GET') {

@@ -355,7 +355,15 @@ const [viewingPlayerCard, setViewingPlayerCard] = useState(null);
     "/api/colleges",
     {
       enabled: isMounted && !!getToken(),
-      staleTime: 5 * 60 * 1000,
+      staleTime: (query) =>
+        Array.isArray(query.state.data) && query.state.data.length > 0
+          ? 5 * 60 * 1000
+          : 0,
+      refetchOnMount: (query) =>
+        Array.isArray(query.state.data) && query.state.data.length > 0
+          ? true
+          : "always",
+      fetchOptions: { cache: "no-cache" },
     }
   );
 

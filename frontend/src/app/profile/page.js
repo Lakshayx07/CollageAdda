@@ -6,6 +6,7 @@ import { formatDistanceToNow } from "date-fns";
 import { getAuthenticatedSupabaseClient } from "@/utils/supabaseAuthUser";
 import { renderTextWithLinks } from "@/utils/linkify";
 import { isUserUnverifiedOrIncomplete } from "@/utils/verificationCheck";
+import { findCollegeByUniversity } from "@/config/exploreColleges";
 
 const InstagramIcon = ({ size = 20 }) => (
   <svg
@@ -491,7 +492,17 @@ export default function ProfilePage() {
   const { data: colleges = EMPTY_ARRAY } = useApiQuery(
     "profile-colleges",
     "/api/colleges",
-    { staleTime: 30 * 60 * 1000 }
+    {
+      staleTime: (query) =>
+        Array.isArray(query.state.data) && query.state.data.length > 0
+          ? 30 * 60 * 1000
+          : 0,
+      refetchOnMount: (query) =>
+        Array.isArray(query.state.data) && query.state.data.length > 0
+          ? true
+          : "always",
+      fetchOptions: { cache: "no-cache" },
+    }
   );
 
 
@@ -513,23 +524,13 @@ export default function ProfilePage() {
     loadCommunitiesCount();
   }, []);
 
-  // Derived: college banner from user's university
-  const collegeBanner = useMemo(() => {
-    if (!colleges.length || !user?.university) return null;
-    const match = colleges.find(c =>
-      c.name?.toLowerCase().trim() === user.university?.toLowerCase().trim()
-    );
-    return match?.banner || null;
-  }, [colleges, user?.university]);
-
-  // Derived: college location
-  const collegeLocation = useMemo(() => {
-    if (!colleges.length || !user?.university) return null;
-    const match = colleges.find(c =>
-      c.name?.toLowerCase().trim() === user.university?.toLowerCase().trim()
-    );
-    return match?.location || null;
-  }, [colleges, user?.university]);
+  // Derived: college banner & location from user's university
+  const matchedCollege = useMemo(
+    () => findCollegeByUniversity(colleges, user?.university),
+    [colleges, user?.university]
+  );
+  const collegeBanner = matchedCollege?.banner || null;
+  const collegeLocation = matchedCollege?.location || null;
 
   // Derived: true campus rank from backend
   const campusRank = useMemo(() => {

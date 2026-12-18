@@ -18,6 +18,7 @@ import { extractInstagramUsername, extractGenericUsername } from "@/utils/social
 import { getAvatarSrc } from "@/utils/defaultAvatars";
 import { getDisplayStreak } from "@/utils/loginStreak";
 import { useApiQuery } from "@/utils/useApiQuery";
+import { findCollegeByUniversity } from "@/config/exploreColleges";
 import clsx from "clsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { getInterestEmoji } from "@/utils/emojis";
@@ -253,26 +254,26 @@ export default function UserProfilePage({ params }) {
   const { data: colleges = [] } = useApiQuery(
     "profile-colleges",
     "/api/colleges",
-    { staleTime: 30 * 60 * 1000 }
+    {
+      staleTime: (query) =>
+        Array.isArray(query.state.data) && query.state.data.length > 0
+          ? 30 * 60 * 1000
+          : 0,
+      refetchOnMount: (query) =>
+        Array.isArray(query.state.data) && query.state.data.length > 0
+          ? true
+          : "always",
+      fetchOptions: { cache: "no-cache" },
+    }
   );
 
-  // Derived: college banner from user's university
-  const collegeBanner = useMemo(() => {
-    if (!colleges?.length || !profileUniversity) return null;
-    const match = colleges.find(c =>
-      c.name?.toLowerCase().trim() === profileUniversity.toLowerCase().trim()
-    );
-    return match?.banner || null;
-  }, [colleges, profileUniversity]);
-
-  // Derived: college location
-  const collegeLocation = useMemo(() => {
-    if (!colleges?.length || !profileUniversity) return null;
-    const match = colleges.find(c =>
-      c.name?.toLowerCase().trim() === profileUniversity.toLowerCase().trim()
-    );
-    return match?.location || null;
-  }, [colleges, profileUniversity]);
+  // Derived: college banner & location from user's university
+  const matchedCollege = useMemo(
+    () => findCollegeByUniversity(colleges, profileUniversity),
+    [colleges, profileUniversity]
+  );
+  const collegeBanner = matchedCollege?.banner || null;
+  const collegeLocation = matchedCollege?.location || null;
 
   const campusRank = useMemo(() => {
     return profileUser?.campusRank || profileUser?.rank || 1;

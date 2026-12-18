@@ -12,6 +12,28 @@ export function getCollegeDisplayName(college) {
   return COLLEGE_DISPLAY_NAME_OVERRIDES[college.name] || college.name;
 }
 
+export function findCollegeByUniversity(allColleges, universityName) {
+  if (!Array.isArray(allColleges) || !allColleges.length || !universityName) {
+    return null;
+  }
+  const target = normalizeName(universityName);
+  const exact = allColleges.find(
+    (c) => c?.name && normalizeName(c.name) === target
+  );
+  if (exact) return exact;
+
+  const override = allColleges.find(
+    (c) => c?.name && normalizeName(getCollegeDisplayName(c)) === target
+  );
+  if (override) return override;
+
+  return (
+    allColleges.find(
+      (c) => c?.name && collegeMatchesPriority(c.name, universityName)
+    ) || null
+  );
+}
+
 export const EXPLORE_PRIORITY_COLLEGES = [
   "Rishihood University (NST SONIPAT)",
   "School of Planning and Architecture (SPA)",
