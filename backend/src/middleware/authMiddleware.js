@@ -27,7 +27,7 @@ const protect = async (req, res, next) => {
 };
 
 const verified = (req, res, next) => {
-  if (req.user && req.user.isVerified) {
+  if (req.user && (req.user.isVerified || req.user.verificationStatus === 'verified')) {
     next();
   } else {
     res.status(403).json({

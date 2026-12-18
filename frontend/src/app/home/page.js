@@ -812,7 +812,8 @@ export default function Home() {
         setToastMsg("Post created!");
         setTimeout(() => setToastMsg(""), 2000);
       } else {
-        throw new Error("Failed to create post on server");
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || "Failed to create post on server");
       }
     } catch (err) {
       console.error("Error creating post:", err);
